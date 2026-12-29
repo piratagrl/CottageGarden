@@ -14,23 +14,29 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px 16px;
-        line-height: 1.6;
+        padding: 28px 16px;
+        line-height: 1.55;
+      }
+      .shell {
+        width: 100%;
+        max-width: 980px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
       }
       .card {
         width: 100%;
-        max-width: 920px;
         background: #FAF9F5;
         border: 1px solid #E4E1D6;
-        border-radius: 16px;
+        border-radius: 18px;
         box-shadow: 0 12px 32px rgba(31, 42, 34, 0.08);
         overflow: hidden;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
       }
-      @media (min-width: 760px) {
+      @media (min-width: 780px) {
         .card {
-          grid-template-columns: 380px minmax(0, 1fr);
+          grid-template-columns: 360px minmax(0, 1fr);
         }
       }
       .art-pane {
@@ -41,7 +47,7 @@
         justify-content: center;
         border-bottom: 1px solid #E4E1D6;
       }
-      @media (min-width: 760px) {
+      @media (min-width: 780px) {
         .art-pane {
           border-bottom: none;
           border-right: 1px solid #E4E1D6;
@@ -49,7 +55,7 @@
       }
       .art-frame {
         width: 100%;
-        max-width: 344px;
+        max-width: 324px;
         aspect-ratio: 779 / 1035;
         border-radius: 12px;
         overflow: hidden;
@@ -64,14 +70,14 @@
         object-fit: cover;
       }
       .copy-pane {
-        padding: 32px 28px;
+        padding: 30px 26px;
         display: flex;
         flex-direction: column;
         justify-content: center;
       }
-      @media (min-width: 760px) {
+      @media (min-width: 780px) {
         .copy-pane {
-          padding: 40px 42px;
+          padding: 36px 40px;
         }
       }
       .eyebrow {
@@ -84,26 +90,26 @@
       }
       h1 {
         font-family: Georgia, "Times New Roman", serif;
-        font-size: 28px;
+        font-size: 27px;
         line-height: 1.2;
         font-weight: 600;
         color: #1F2A22;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
       }
-      @media (min-width: 760px) {
+      @media (min-width: 780px) {
         h1 {
           font-size: 32px;
         }
       }
       p {
-        font-size: 15px;
+        font-size: 14.5px;
         color: #354238;
-        margin-bottom: 14px;
+        margin-bottom: 13px;
       }
       .banner {
-        margin-top: 6px;
-        margin-bottom: 20px;
-        padding: 14px 16px;
+        margin-top: 4px;
+        margin-bottom: 18px;
+        padding: 13px 16px;
         border-radius: 10px;
         background: #EBF4EE;
         border: 1px solid rgba(45, 90, 60, 0.25);
@@ -137,56 +143,405 @@
         background: #EFECE2;
       }
       .hint {
-        margin-top: 22px;
-        padding-top: 14px;
+        margin-top: 18px;
+        padding-top: 12px;
         border-top: 1px solid #EAE6D9;
         font-size: 12px;
         font-style: italic;
+        color: #7D867E;
+        margin-bottom: 0;
+      }
+
+      /* Season Honors Section */
+      .honors-card {
+        width: 100%;
+        background: #FAF9F5;
+        border: 1px solid #E4E1D6;
+        border-radius: 18px;
+        box-shadow: 0 12px 32px rgba(31, 42, 34, 0.08);
+        overflow: hidden;
+      }
+      .honors-head {
+        padding: 22px 26px 18px;
+        border-bottom: 1px solid #E4E1D6;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        background: #FFFFFF;
+      }
+      .honors-head h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 24px;
+        font-weight: 600;
+        color: #1F2A22;
+      }
+      .honors-sub {
+        font-size: 12.5px;
+        color: #566358;
+      }
+      .honors-body {
+        padding: 26px 24px 24px;
+        background: linear-gradient(180deg, #FAF8F2 0%, #FFFFFF 100%);
+      }
+      @media (min-width: 780px) {
+        .honors-body {
+          padding: 34px 32px 28px;
+        }
+      }
+      .podium-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        align-items: end;
+      }
+      @media (min-width: 760px) {
+        .podium-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 18px;
+        }
+      }
+      .podium-card {
+        display: flex;
+        flex-direction: column;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 2px solid #D8D3C3;
+        background: #FFFFFF;
+      }
+      .podium-1 {
+        order: 1;
+        border-color: #D99B1C;
+        background: linear-gradient(180deg, #FFFDF4 0%, #FEF3C7 58%, #FDE68A 100%);
+        box-shadow: 0 12px 28px rgba(217, 155, 28, 0.22);
+      }
+      .podium-2 {
+        order: 2;
+        border-color: #B8C4D4;
+        background: linear-gradient(180deg, #FFFFFF 0%, #F4F7FB 58%, #E3EAF3 100%);
+        box-shadow: 0 6px 18px rgba(51, 65, 85, 0.10);
+      }
+      .podium-3 {
+        order: 3;
+        border-color: #CE8F57;
+        background: linear-gradient(180deg, #FFFBF6 0%, #FFEDD5 58%, #FED7AA 100%);
+        box-shadow: 0 6px 18px rgba(154, 52, 18, 0.10);
+      }
+      @media (min-width: 760px) {
+        .podium-2 { order: 1; }
+        .podium-1 { order: 2; margin-top: -14px; }
+        .podium-3 { order: 3; }
+      }
+      .podium-top {
+        padding: 24px 18px 20px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .podium-1 .podium-top {
+        padding: 28px 18px 24px;
+      }
+      .medal {
+        width: 52px;
+        height: 52px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        margin-bottom: 11px;
+      }
+      .podium-1 .medal {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #FEF08A 0%, #FBBF24 55%, #D97706 100%);
+        color: #78350F;
+        border-color: rgba(180, 83, 9, 0.35);
+      }
+      .podium-2 .medal {
+        background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 100%);
+        color: #334155;
+        border-color: rgba(100, 116, 139, 0.45);
+      }
+      .podium-3 .medal {
+        background: linear-gradient(135deg, #FFEDD5 0%, #FDBA74 55%, #C2410C 100%);
+        color: #7C2D12;
+        border-color: rgba(154, 52, 18, 0.35);
+      }
+      .place-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .podium-1 .place-label { color: #B45309; }
+      .podium-2 .place-label { color: #475569; }
+      .podium-3 .place-label { color: #9A3412; }
+      .winner-name {
+        margin-top: 8px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 20px;
+        font-weight: 700;
+        color: #1F2A22;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .podium-1 .winner-name {
+        font-size: 23px;
+        color: #451A03;
+      }
+      .podium-2 .winner-name { color: #1E293B; }
+      .podium-3 .winner-name { color: #431407; }
+      .winner-score {
+        margin-top: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 32px;
+        font-weight: 800;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+      .podium-1 .winner-score {
+        font-size: 38px;
+        color: #78350F;
+      }
+      .podium-2 .winner-score { color: #1E293B; }
+      .podium-3 .winner-score { color: #7C2D12; }
+      .score-caption {
+        margin-top: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #566358;
+      }
+      .pedestal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .podium-1 .pedestal {
+        height: 54px;
+        background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+        color: #451A03;
+      }
+      .podium-2 .pedestal {
+        height: 42px;
+        background: linear-gradient(180deg, #CBD5E1 0%, #94A3B8 100%);
+        color: #1E293B;
+      }
+      .podium-3 .pedestal {
+        height: 32px;
+        background: linear-gradient(180deg, #EA9A5A 0%, #C26A27 100%);
+        color: #431407;
+      }
+
+      /* Most Dedicated Gardener Spotlight */
+      .dedicated-card {
+        margin-top: 22px;
+        border-radius: 14px;
+        border: 1.5px solid rgba(45, 90, 60, 0.32);
+        background: linear-gradient(135deg, #F1F7F2 0%, #FAF9F5 55%, #FEF6E4 100%);
+        padding: 20px 22px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .dedicated-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+      .dedicated-icon {
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        background: #2D5A3C;
+        color: #FEF3C7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(45, 90, 60, 0.22);
+      }
+      .dedicated-eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: #2D5A3C;
+      }
+      .dedicated-name {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 22px;
+        font-weight: 700;
+        color: #1F2A22;
+        margin-top: 2px;
+      }
+      .dedicated-stat {
+        text-align: right;
+        background: #FFFFFF;
+        border: 1px solid #DFDAC9;
+        border-radius: 10px;
+        padding: 10px 16px;
+      }
+      .dedicated-value {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 22px;
+        font-weight: 800;
+        color: #B45309;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+      }
+      .dedicated-caption {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #566358;
+        margin-top: 2px;
+      }
+      .honors-note {
+        margin-top: 12px;
+        text-align: center;
+        font-size: 11.5px;
         color: #7D867E;
       }
     </style>
   </head>
   <body>
-    <main class="card">
-      <div class="art-pane">
-        <div class="art-frame">
-          <img
-            id="season-cottage-art"
-            alt="Inside the cozy cottage as spring wraps up and a new arrival steps through the door"
-          />
+    <div class="shell">
+      <main class="card">
+        <div class="art-pane">
+          <div class="art-frame">
+            <img
+              id="season-cottage-art"
+              alt="Inside the cozy cottage as spring wraps up and a new arrival steps through the door"
+            />
+          </div>
         </div>
-      </div>
-      <div class="copy-pane">
-        <div class="eyebrow">Changing of the Seasons</div>
-        <h1>Farewell, Cottage Garden &mdash; Welcome, New Season!</h1>
-        <p>
-          Thank you for celebrating Mother's Day month with May Flowers &mdash; for tending every
-          bloom, keeping your daily watering streaks growing, and filling the Office Album with your
-          gardens.
-        </p>
-        <p>
-          Spring's shutters are gently closing now as we welcome in a brand-new season and freshen
-          things up behind the scenes.
-        </p>
-        <div class="banner">
-          <strong>Under Construction:</strong> Our next seasonal experience is being built right now.
-          Pop back in soon once the doors swing open!
+        <div class="copy-pane">
+          <div class="eyebrow">Changing of the Seasons</div>
+          <h1>Farewell, Cottage Garden &mdash; Welcome, New Season!</h1>
+          <p>
+            Thank you for celebrating Mother's Day month with May Flowers &mdash; for tending every
+            bloom, keeping your daily watering streaks growing, and filling the Office Album with your
+            gardens.
+          </p>
+          <p>
+            Spring's shutters are gently closing now as we welcome in a brand-new season and freshen
+            things up behind the scenes.
+          </p>
+          <div class="banner">
+            <strong>Under Construction:</strong> Our next seasonal experience is being built right now.
+            Pop back in soon once the doors swing open!
+          </div>
+          <div class="actions">
+            <a
+              class="btn"
+              href="https://script.google.com/a/macros/google.com/s/AKfycbyZtq4Vzcgrn4gGsuVAvfh2LSpX312QdM2vAJjLcwotLBe12-x0smTYUPl7cnsB7HVc/exec"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Suggestion Box
+            </a>
+          </div>
+          <p class="hint">
+            P.S. Look closely by the cottage door &mdash; next season is going to be a real catch.
+          </p>
         </div>
-        <div class="actions">
-          <a
-            class="btn"
-            href="https://script.google.com/a/macros/google.com/s/AKfycbyZtq4Vzcgrn4gGsuVAvfh2LSpX312QdM2vAJjLcwotLBe12-x0smTYUPl7cnsB7HVc/exec"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Open Suggestion Box
-          </a>
+      </main>
+
+      <section class="honors-card" aria-label="Cottage Garden Season Finalists">
+        <div class="honors-head">
+          <h2>Season Champions &amp; Honors</h2>
+          <span class="honors-sub">Celebrating our top Personal Best scores and longest daily streak</span>
         </div>
-        <p class="hint">
-          P.S. Look closely by the cottage door &mdash; next season is going to be a real catch.
-        </p>
-      </div>
-    </main>
+
+        <div class="honors-body">
+          <div class="podium-grid">
+            <div class="podium-card podium-2">
+              <div class="podium-top">
+                <div class="medal" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="5"></circle>
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                  </svg>
+                </div>
+                <div class="place-label">2nd Place</div>
+                <div class="winner-name" id="rank-2-name">To Be Crowned</div>
+                <div class="winner-score" id="rank-2-score">&mdash;</div>
+                <div class="score-caption">Personal Best</div>
+              </div>
+              <div class="pedestal">#2</div>
+            </div>
+
+            <div class="podium-card podium-1">
+              <div class="podium-top">
+                <div class="medal" aria-hidden="true">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"></path>
+                    <path d="M5 21h14"></path>
+                  </svg>
+                </div>
+                <div class="place-label">1st Place &middot; Champion</div>
+                <div class="winner-name" id="rank-1-name">To Be Crowned</div>
+                <div class="winner-score" id="rank-1-score">&mdash;</div>
+                <div class="score-caption">Personal Best</div>
+              </div>
+              <div class="pedestal">#1</div>
+            </div>
+
+            <div class="podium-card podium-3">
+              <div class="podium-top">
+                <div class="medal" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="8" r="5"></circle>
+                    <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"></path>
+                  </svg>
+                </div>
+                <div class="place-label">3rd Place</div>
+                <div class="winner-name" id="rank-3-name">To Be Crowned</div>
+                <div class="winner-score" id="rank-3-score">&mdash;</div>
+                <div class="score-caption">Personal Best</div>
+              </div>
+              <div class="pedestal">#3</div>
+            </div>
+          </div>
+
+          <div class="dedicated-card">
+            <div class="dedicated-left">
+              <div class="dedicated-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="dedicated-eyebrow">Most Dedicated Gardener</div>
+                <div class="dedicated-name" id="dedicated-name">To Be Crowned</div>
+              </div>
+            </div>
+            <div class="dedicated-stat">
+              <div class="dedicated-value" id="dedicated-value">&mdash;</div>
+              <div class="dedicated-caption">Longest Daily Streak</div>
+            </div>
+          </div>
+
+          <p class="honors-note" id="honors-note">
+            Final winner names and scores load automatically when viewing the live page.
+          </p>
+        </div>
+      </section>
+    </div>
     <script>
 window.__CONSTRUCTION_ART_DATA_URL__ = [
   'data:image/jpeg;base64,',
@@ -1637,6 +1992,106 @@ window.__CONSTRUCTION_ART_DATA_URL__ = [
   var img = document.getElementById('season-cottage-art');
   if (img && window.__CONSTRUCTION_ART_DATA_URL__) {
     img.src = window.__CONSTRUCTION_ART_DATA_URL__;
+  }
+
+  function looksLikeEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+  }
+
+  function safeName(value) {
+    var clean = String(value || '').trim();
+    if (!clean || clean === 'You' || looksLikeEmail(clean)) return 'Gardener';
+    return clean;
+  }
+
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function formatNumber(n) {
+    var safe = Math.max(0, Math.floor(Number(n) || 0));
+    try {
+      return safe.toLocaleString();
+    } catch (e) {
+      return String(safe);
+    }
+  }
+
+  function applyAwards(data) {
+    if (!data || !data.ok) return;
+    var topThree = Array.isArray(data.topThree) ? data.topThree : [];
+    for (var rank = 1; rank <= 3; rank++) {
+      var winner = topThree[rank - 1];
+      if (winner && (Number(winner.highScore) || 0) > 0) {
+        setText('rank-' + rank + '-name', safeName(winner.displayName));
+        setText('rank-' + rank + '-score', formatNumber(winner.highScore));
+      } else {
+        setText('rank-' + rank + '-name', 'Open Spot');
+        setText('rank-' + rank + '-score', '-');
+      }
+    }
+
+    var ded = data.mostDedicated;
+    if (ded && Array.isArray(ded.names) && ded.names.length > 0 && (Number(ded.longestStreak) || 0) > 0) {
+      var cleanNames = ded.names.map(safeName);
+      var display = cleanNames.join(' & ');
+      var days = Math.max(0, Math.floor(Number(ded.longestStreak) || 0));
+      setText('dedicated-name', display);
+      setText('dedicated-value', days + (days === 1 ? ' day' : ' days'));
+    } else {
+      setText('dedicated-name', 'Still Growing');
+      setText('dedicated-value', '0 days');
+    }
+
+    var noteEl = document.getElementById('honors-note');
+    if (noteEl) {
+      noteEl.textContent = 'Thank you to everyone who played, planted, and tended a garden this season!';
+    }
+  }
+
+  function runAwardsFromLeaderboard(res) {
+    if (!res || !res.ok || !Array.isArray(res.leaderboard)) return;
+    var rows = res.leaderboard.slice();
+    var topThree = rows
+      .filter(function (r) { return (Number(r.highScore) || 0) > 0; })
+      .sort(function (a, b) {
+        if ((b.highScore || 0) !== (a.highScore || 0)) return (b.highScore || 0) - (a.highScore || 0);
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      })
+      .slice(0, 3)
+      .map(function (r, idx) {
+        return { rank: idx + 1, displayName: safeName(r.displayName), highScore: r.highScore || 0 };
+      });
+    var streakRows = rows
+      .filter(function (r) { return (Number(r.longestStreak) || 0) > 0; })
+      .sort(function (a, b) {
+        if ((b.longestStreak || 0) !== (a.longestStreak || 0)) return (b.longestStreak || 0) - (a.longestStreak || 0);
+        return (b.currentStreak || 0) - (a.currentStreak || 0);
+      });
+    var mostDedicated = null;
+    if (streakRows.length > 0) {
+      var bestStreak = Math.floor(Number(streakRows[0].longestStreak) || 0);
+      var tied = streakRows.filter(function (r) { return Math.floor(Number(r.longestStreak) || 0) === bestStreak; });
+      mostDedicated = {
+        names: tied.map(function (r) { return safeName(r.displayName); }),
+        longestStreak: bestStreak,
+        currentStreak: Math.floor(Number(streakRows[0].currentStreak) || 0),
+      };
+    }
+    applyAwards({ ok: true, topThree: topThree, mostDedicated: mostDedicated });
+  }
+
+  var runner = window.google && window.google.script && window.google.script.run;
+  if (runner) {
+    runner
+      .withSuccessHandler(applyAwards)
+      .withFailureHandler(function () {
+        runner
+          .withSuccessHandler(runAwardsFromLeaderboard)
+          .gasGetLeaderboard('');
+      })
+      .gasGetSeasonAwards();
   }
 })();
     </script>
