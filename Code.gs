@@ -9,10 +9,11 @@
  *        - Who has access: Anyone within [Your Organization] (or Anyone)
  *   4. Open the Web App URL directly to play, OR paste the /exec URL into Sheet Sync.
  *
- * Three tabs are auto-created on first request:
+ * Four tabs are auto-created on first request:
  *   1. Gardens     (userKey | gardenJson | streakJson | updatedAt)
  *   2. Album       (id | imageDataUrl | plantCount | speciesJson | tulips | daffodils | pinkRoses | totalScore | createdAt)
  *   3. Leaderboard (userKey | displayName | longestStreak | currentStreak | highScore | updatedAt)
+ *   4. GameRuns    (email | displayName | score | timestamp | userKey)
  */
 
 // ============================================================================
@@ -29,6 +30,7 @@ var CONSTRUCTION_START_DATE = '2026-12-01';
 var SHEET_GARDENS = 'Gardens';
 var SHEET_ALBUM = 'Album';
 var SHEET_LEADERBOARD = 'Leaderboard';
+var SHEET_GAME_RUNS = 'GameRuns';
 
 function ensureSheets_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -71,7 +73,14 @@ function ensureSheets_() {
     leaderboard.setFrozenRows(1);
   }
 
-  return { gardens: gardens, album: album, leaderboard: leaderboard };
+  var gameRuns = ss.getSheetByName(SHEET_GAME_RUNS);
+  if (!gameRuns) {
+    gameRuns = ss.insertSheet(SHEET_GAME_RUNS);
+    gameRuns.appendRow(['email', 'displayName', 'score', 'timestamp', 'userKey']);
+    gameRuns.setFrozenRows(1);
+  }
+
+  return { gardens: gardens, album: album, leaderboard: leaderboard, gameRuns: gameRuns };
 }
 
 function jsonOut_(payload) {
@@ -80,34 +89,49 @@ function jsonOut_(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function resolveUserKey_(providedKey) {
-  var email = '';
+function normalizeEmail_(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function looksLikeEmail_(value) {
+  var s = String(value || '').trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+}
+
+function getActiveUserEmail_() {
   try {
-    email = Session.getActiveUser().getEmail() || '';
+    return normalizeEmail_(Session.getActiveUser().getEmail() || '');
   } catch (err) {
-    email = '';
+    return '';
   }
+}
+
+function hashEmail_(normalizedEmail) {
+  var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, normalizedEmail);
+  return Utilities.base64EncodeWebSafe(digest).slice(0, 24);
+}
+
+function resolveUserKey_(providedKey) {
+  var email = getActiveUserEmail_();
   if (email) {
-    // Hash email so userKey is stable without exposing raw PII in sheets
-    var digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, email);
-    return Utilities.base64EncodeWebSafe(digest).slice(0, 24);
+    return hashEmail_(email);
   }
   return String(providedKey || 'gardener').slice(0, 64);
 }
 
+function isGenericDisplayName_(name) {
+  var clean = String(name || '').trim();
+  return !clean || clean === 'Gardener' || clean === 'You' || looksLikeEmail_(clean);
+}
+
+function sanitizeDisplayName_(providedName) {
+  var clean = String(providedName || '').trim().slice(0, 32);
+  if (isGenericDisplayName_(clean)) return '';
+  return clean;
+}
+
 function resolveDefaultDisplayName_(providedName) {
-  var cleanProvided = String(providedName || '').trim().slice(0, 32);
-  if (cleanProvided) return cleanProvided;
-  var email = '';
-  try {
-    email = Session.getActiveUser().getEmail() || '';
-  } catch (err) {
-    email = '';
-  }
-  if (email && email.indexOf('@') > 0) {
-    return email.split('@')[0].slice(0, 32);
-  }
-  return 'Gardener';
+  return sanitizeDisplayName_(providedName) || 'Gardener';
 }
 
 function upsertLeaderboard_(sheets, userKey, patch) {
@@ -130,16 +154,9 @@ function upsertLeaderboard_(sheets, userKey, patch) {
     }
   }
 
-  var cleanPatchName = patch.displayName ? String(patch.displayName).trim().slice(0, 32) : '';
-  var isGenericPatch = !cleanPatchName || cleanPatchName === 'Gardener' || cleanPatchName === 'You';
-  var isGenericCur = !curName || curName === 'Gardener' || curName === 'You';
-
-  var nextName = !isGenericPatch
-    ? cleanPatchName
-    : !isGenericCur
-      ? curName
-      : resolveDefaultDisplayName_('');
-  if (!nextName) nextName = 'Gardener';
+  var cleanPatchName = sanitizeDisplayName_(patch.displayName);
+  var cleanCurName = sanitizeDisplayName_(curName);
+  var nextName = cleanPatchName || cleanCurName || 'Gardener';
 
   var nextLongest = Math.max(curLongest, Number(patch.longestStreak) || 0);
   var nextCurrent =
@@ -155,28 +172,126 @@ function upsertLeaderboard_(sheets, userKey, patch) {
   }
 }
 
-function readLeaderboard_(sheets, selfKey) {
-  var map = {};
-  var lbRows = sheets.leaderboard.getDataRange().getValues();
-  for (var i = 1; i < lbRows.length; i++) {
-    var r = lbRows[i];
-    var key = String(r[0] || '');
-    if (!key) continue;
-    map[key] = {
-      userKey: key,
-      displayName: String(r[1] || 'Gardener'),
-      longestStreak: Number(r[2]) || 0,
-      currentStreak: Number(r[3]) || 0,
-      highScore: Number(r[4]) || 0,
-      updatedAt: Number(r[5]) || Date.now(),
-      isSelf: key === selfKey,
+/**
+ * Group all leaderboard rows, game runs, and garden streaks by normalized email address
+ * (falling back to userKey when no email is available). Each person receives exactly 1 row
+ * with their highest Personal Best score and their latest custom typed display name.
+ * Raw email addresses are NEVER returned in the output payload.
+ */
+function readLeaderboard_(sheets, selfKey, selfEmail) {
+  var normSelfEmail = normalizeEmail_(selfEmail || '');
+  var selfHash = normSelfEmail ? hashEmail_(normSelfEmail) : '';
+  var emailByUserKey = {};
+
+  if (normSelfEmail) {
+    emailByUserKey[selfHash] = normSelfEmail;
+    if (selfKey) emailByUserKey[selfKey] = normSelfEmail;
+  }
+
+  var runRows = sheets.gameRuns ? sheets.gameRuns.getDataRange().getValues() : [];
+  for (var ri = 1; ri < runRows.length; ri++) {
+    var rrEmailRaw = normalizeEmail_(runRows[ri][0]);
+    var rrUserKey = String(runRows[ri][4] || '').trim();
+    if (looksLikeEmail_(rrEmailRaw)) {
+      var hashed = hashEmail_(rrEmailRaw);
+      emailByUserKey[hashed] = rrEmailRaw;
+      if (rrUserKey) emailByUserKey[rrUserKey] = rrEmailRaw;
+    }
+  }
+
+  function bucketFor_(rawEmail, rawKey) {
+    var cleanEmail = normalizeEmail_(rawEmail);
+    if (looksLikeEmail_(cleanEmail)) {
+      return {
+        groupId: 'email:' + cleanEmail,
+        publicKey: hashEmail_(cleanEmail),
+        isSelf: normSelfEmail ? cleanEmail === normSelfEmail : rawKey === selfKey,
+      };
+    }
+    var cleanKey = String(rawKey || '').trim();
+    var mappedEmail = cleanKey ? emailByUserKey[cleanKey] : '';
+    if (mappedEmail) {
+      return {
+        groupId: 'email:' + mappedEmail,
+        publicKey: hashEmail_(mappedEmail),
+        isSelf: normSelfEmail ? mappedEmail === normSelfEmail : cleanKey === selfKey,
+      };
+    }
+    return {
+      groupId: 'key:' + cleanKey,
+      publicKey: cleanKey,
+      isSelf: cleanKey === selfKey || (selfHash && cleanKey === selfHash),
     };
   }
 
-  // Merge any existing Gardens rows that haven't written a Leaderboard entry yet
+  var map = {};
+
+  function ensureBucket_(bucket, fallbackTs) {
+    if (!map[bucket.groupId]) {
+      map[bucket.groupId] = {
+        userKey: bucket.publicKey,
+        displayName: 'Gardener',
+        displayNameTs: -1,
+        longestStreak: 0,
+        currentStreak: 0,
+        highScore: 0,
+        updatedAt: Number(fallbackTs) || 0,
+        isSelf: Boolean(bucket.isSelf),
+      };
+    } else if (bucket.isSelf) {
+      map[bucket.groupId].isSelf = true;
+    }
+    return map[bucket.groupId];
+  }
+
+  function applyCustomName_(entry, rawName, ts) {
+    var clean = sanitizeDisplayName_(rawName);
+    if (!clean) return;
+    var numericTs = Number(ts) || 0;
+    if (numericTs >= entry.displayNameTs) {
+      entry.displayName = clean;
+      entry.displayNameTs = numericTs;
+    }
+  }
+
+  // 1. Read summary Leaderboard rows
+  var lbRows = sheets.leaderboard.getDataRange().getValues();
+  for (var i = 1; i < lbRows.length; i++) {
+    var r = lbRows[i];
+    var key = String(r[0] || '').trim();
+    if (!key) continue;
+    var rowTs = Number(r[5]) || 0;
+    var lbBucket = bucketFor_('', key);
+    var entry = ensureBucket_(lbBucket, rowTs);
+    applyCustomName_(entry, r[1], rowTs);
+    entry.longestStreak = Math.max(entry.longestStreak, Number(r[2]) || 0);
+    entry.currentStreak = Math.max(entry.currentStreak, Number(r[3]) || 0);
+    entry.highScore = Math.max(entry.highScore, Math.max(0, Math.floor(Number(r[4]) || 0)));
+    entry.updatedAt = Math.max(entry.updatedAt, rowTs);
+  }
+
+  // 2. Group all individual GameRuns by normalized email (highest PB, latest custom name)
+  for (var rj = 1; rj < runRows.length; rj++) {
+    var rr = runRows[rj];
+    var runEmail = normalizeEmail_(rr[0]);
+    var runName = String(rr[1] || '');
+    var runScore = Math.max(0, Math.floor(Number(rr[2]) || 0));
+    var runTs = Number(rr[3]) || 0;
+    var runKey = String(rr[4] || '').trim();
+    if (!runEmail && !runKey) continue;
+    var runBucket = bucketFor_(looksLikeEmail_(runEmail) ? runEmail : '', runKey);
+    var rEntry = ensureBucket_(runBucket, runTs);
+    applyCustomName_(rEntry, runName, runTs);
+    if (runScore > rEntry.highScore) {
+      rEntry.highScore = runScore;
+    }
+    rEntry.updatedAt = Math.max(rEntry.updatedAt, runTs);
+  }
+
+  // 3. Merge any existing Gardens rows that haven't written a Leaderboard entry yet
   var gRows = sheets.gardens.getDataRange().getValues();
   for (var j = 1; j < gRows.length; j++) {
-    var gKey = String(gRows[j][0] || '');
+    var gKey = String(gRows[j][0] || '').trim();
     if (!gKey) continue;
     var streak = {};
     try {
@@ -186,37 +301,38 @@ function readLeaderboard_(sheets, selfKey) {
     }
     var gLongest = Math.max(Number(streak.longestStreak) || 0, Number(streak.currentStreak) || 0);
     var gCurrent = Number(streak.currentStreak) || 0;
-    if (!map[gKey]) {
-      map[gKey] = {
-        userKey: gKey,
-        displayName: gKey === selfKey ? resolveDefaultDisplayName_('') : 'Gardener',
-        longestStreak: gLongest,
-        currentStreak: gCurrent,
-        highScore: 0,
-        updatedAt: Number(gRows[j][3]) || Date.now(),
-        isSelf: gKey === selfKey,
-      };
-    } else if (gLongest > map[gKey].longestStreak) {
-      map[gKey].longestStreak = gLongest;
-      map[gKey].currentStreak = Math.max(map[gKey].currentStreak, gCurrent);
-    }
+    var gTs = Number(gRows[j][3]) || 0;
+    var gBucket = bucketFor_('', gKey);
+    var gEntry = ensureBucket_(gBucket, gTs);
+    gEntry.longestStreak = Math.max(gEntry.longestStreak, gLongest);
+    gEntry.currentStreak = Math.max(gEntry.currentStreak, gCurrent);
+    gEntry.updatedAt = Math.max(gEntry.updatedAt, gTs);
   }
 
   var list = [];
   for (var k in map) {
     if (Object.prototype.hasOwnProperty.call(map, k)) {
-      list.push(map[k]);
+      var item = map[k];
+      list.push({
+        userKey: item.userKey,
+        displayName: item.displayName || 'Gardener',
+        longestStreak: item.longestStreak,
+        currentStreak: item.currentStreak,
+        highScore: item.highScore,
+        updatedAt: item.updatedAt || Date.now(),
+        isSelf: item.isSelf,
+      });
     }
   }
   return list;
 }
 
-function buildProfile_(sheets, selfKey) {
-  var list = readLeaderboard_(sheets, selfKey);
+function buildProfile_(sheets, selfKey, selfEmail) {
+  var list = readLeaderboard_(sheets, selfKey, selfEmail);
   for (var i = 0; i < list.length; i++) {
-    if (list[i].userKey === selfKey) {
+    if (list[i].isSelf || list[i].userKey === selfKey) {
       return {
-        userKey: selfKey,
+        userKey: list[i].userKey,
         displayName: list[i].displayName,
         highScore: list[i].highScore,
       };
@@ -224,7 +340,7 @@ function buildProfile_(sheets, selfKey) {
   }
   return {
     userKey: selfKey,
-    displayName: resolveDefaultDisplayName_(''),
+    displayName: 'Gardener',
     highScore: 0,
   };
 }
@@ -317,6 +433,7 @@ function saveGardenCore_(body) {
   lock.waitLock(10000);
   try {
     var sheets = ensureSheets_();
+    var selfEmail = getActiveUserEmail_();
     var userKey = resolveUserKey_(body.userKey);
     var plantsJson = JSON.stringify(body.plants || []);
     var streakJson = JSON.stringify(body.streak || {});
@@ -347,7 +464,7 @@ function saveGardenCore_(body) {
     return {
       ok: true,
       updatedAt: now,
-      leaderboard: readLeaderboard_(sheets, userKey),
+      leaderboard: readLeaderboard_(sheets, userKey, selfEmail),
     };
   } finally {
     lock.releaseLock();
@@ -359,16 +476,29 @@ function saveScoreCore_(body) {
   lock.waitLock(10000);
   try {
     var sheets = ensureSheets_();
+    var selfEmail = getActiveUserEmail_();
     var userKey = resolveUserKey_(body.userKey);
     var score = Math.max(0, Math.floor(Number(body.score) || 0));
+    var cleanName = sanitizeDisplayName_(body.displayName) || 'Gardener';
+    var now = Date.now();
+
+    // Log every game run with normalized email, custom typed display name, and score
+    sheets.gameRuns.appendRow([
+      selfEmail || '',
+      cleanName,
+      score,
+      now,
+      userKey,
+    ]);
+
     upsertLeaderboard_(sheets, userKey, {
-      displayName: body.displayName || '',
+      displayName: cleanName,
       highScore: score,
     });
     return {
       ok: true,
-      leaderboard: readLeaderboard_(sheets, userKey),
-      profile: buildProfile_(sheets, userKey),
+      leaderboard: readLeaderboard_(sheets, userKey, selfEmail),
+      profile: buildProfile_(sheets, userKey, selfEmail),
     };
   } finally {
     lock.releaseLock();
@@ -380,13 +510,14 @@ function updateProfileCore_(body) {
   lock.waitLock(10000);
   try {
     var sheets = ensureSheets_();
+    var selfEmail = getActiveUserEmail_();
     var userKey = resolveUserKey_(body.userKey);
     var name = resolveDefaultDisplayName_(body.displayName);
     upsertLeaderboard_(sheets, userKey, { displayName: name });
     return {
       ok: true,
-      leaderboard: readLeaderboard_(sheets, userKey),
-      profile: buildProfile_(sheets, userKey),
+      leaderboard: readLeaderboard_(sheets, userKey, selfEmail),
+      profile: buildProfile_(sheets, userKey, selfEmail),
     };
   } finally {
     lock.releaseLock();
@@ -470,13 +601,14 @@ function likeSnapshotCore_(body) {
 
 function gasGetState(providedKey) {
   var sheets = ensureSheets_();
+  var selfEmail = getActiveUserEmail_();
   var userKey = resolveUserKey_(providedKey);
   return {
     ok: true,
     garden: readGarden_(sheets, userKey),
     album: readAlbum_(sheets),
-    leaderboard: readLeaderboard_(sheets, userKey),
-    profile: buildProfile_(sheets, userKey),
+    leaderboard: readLeaderboard_(sheets, userKey, selfEmail),
+    profile: buildProfile_(sheets, userKey, selfEmail),
   };
 }
 
@@ -494,11 +626,76 @@ function gasToggleLike(payload) {
 
 function gasGetLeaderboard(providedKey) {
   var sheets = ensureSheets_();
+  var selfEmail = getActiveUserEmail_();
   var userKey = resolveUserKey_(providedKey);
   return {
     ok: true,
-    leaderboard: readLeaderboard_(sheets, userKey),
-    profile: buildProfile_(sheets, userKey),
+    leaderboard: readLeaderboard_(sheets, userKey, selfEmail),
+    profile: buildProfile_(sheets, userKey, selfEmail),
+  };
+}
+
+function buildSeasonAwards_(sheets, selfKey, selfEmail) {
+  var entries = readLeaderboard_(sheets, selfKey, selfEmail);
+
+  var topThree = entries
+    .filter(function (entry) {
+      return (Number(entry.highScore) || 0) > 0;
+    })
+    .sort(function (a, b) {
+      if (b.highScore !== a.highScore) return b.highScore - a.highScore;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    })
+    .slice(0, 3)
+    .map(function (entry, idx) {
+      return {
+        rank: idx + 1,
+        displayName: sanitizeDisplayName_(entry.displayName) || 'Gardener',
+        highScore: Math.max(0, Math.floor(Number(entry.highScore) || 0)),
+      };
+    });
+
+  var streakCandidates = entries
+    .filter(function (entry) {
+      return (Number(entry.longestStreak) || 0) > 0;
+    })
+    .sort(function (a, b) {
+      if (b.longestStreak !== a.longestStreak) return b.longestStreak - a.longestStreak;
+      if (b.currentStreak !== a.currentStreak) return b.currentStreak - a.currentStreak;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+
+  var mostDedicated = null;
+  if (streakCandidates.length > 0) {
+    var maxStreak = Math.max(0, Math.floor(Number(streakCandidates[0].longestStreak) || 0));
+    var tied = streakCandidates.filter(function (entry) {
+      return Math.floor(Number(entry.longestStreak) || 0) === maxStreak;
+    });
+    var names = tied.map(function (entry) {
+      return sanitizeDisplayName_(entry.displayName) || 'Gardener';
+    });
+    mostDedicated = {
+      names: names,
+      longestStreak: maxStreak,
+      currentStreak: Math.max(0, Math.floor(Number(streakCandidates[0].currentStreak) || 0)),
+    };
+  }
+
+  return {
+    topThree: topThree,
+    mostDedicated: mostDedicated,
+  };
+}
+
+function gasGetSeasonAwards() {
+  var sheets = ensureSheets_();
+  var selfEmail = getActiveUserEmail_();
+  var userKey = resolveUserKey_('');
+  var awards = buildSeasonAwards_(sheets, userKey, selfEmail);
+  return {
+    ok: true,
+    topThree: awards.topThree,
+    mostDedicated: awards.mostDedicated,
   };
 }
 
@@ -583,13 +780,14 @@ function doGet(e) {
   }
 
   if (action === 'getState') {
+    var selfEmail = getActiveUserEmail_();
     var userKey = resolveUserKey_(params.userKey);
     return jsonOut_({
       ok: true,
       garden: readGarden_(sheets, userKey),
       album: readAlbum_(sheets),
-      leaderboard: readLeaderboard_(sheets, userKey),
-      profile: buildProfile_(sheets, userKey),
+      leaderboard: readLeaderboard_(sheets, userKey, selfEmail),
+      profile: buildProfile_(sheets, userKey, selfEmail),
     });
   }
 
@@ -601,11 +799,23 @@ function doGet(e) {
   }
 
   if (action === 'getLeaderboard') {
+    var lbEmail = getActiveUserEmail_();
     var lbKey = resolveUserKey_(params.userKey);
     return jsonOut_({
       ok: true,
-      leaderboard: readLeaderboard_(sheets, lbKey),
-      profile: buildProfile_(sheets, lbKey),
+      leaderboard: readLeaderboard_(sheets, lbKey, lbEmail),
+      profile: buildProfile_(sheets, lbKey, lbEmail),
+    });
+  }
+
+  if (action === 'getSeasonAwards') {
+    var awEmail = getActiveUserEmail_();
+    var awKey = resolveUserKey_(params.userKey);
+    var awards = buildSeasonAwards_(sheets, awKey, awEmail);
+    return jsonOut_({
+      ok: true,
+      topThree: awards.topThree,
+      mostDedicated: awards.mostDedicated,
     });
   }
 
